@@ -35,7 +35,7 @@ class OAuthButtons extends StatelessWidget {
               ),
             ),
             Flexible(
-              flex: 3,
+              flex: 2,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(

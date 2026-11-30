@@ -421,5 +421,43 @@ void main() {
       expect(_currentPath(router), '/beranda');
       expect(find.byType(DashboardScreen), findsOneWidget);
     });
+
+    testWidgets(
+      'Web OAuth callback fragment overrides hash defaultRouteName and navigates to /beranda',
+      (tester) async {
+        final client = _createMockHttpClient();
+        Uri? launchedUri;
+        final loginRepo = LoginRepository(
+          client,
+          urlLauncher: (uri) async {
+            launchedUri = uri;
+            return true;
+          },
+        );
+        await loginRepo.launchOAuth(OAuthProvider.google);
+        final state = launchedUri!.queryParameters['client_state']!;
+
+        tester.platformDispatcher.defaultRouteNameTestValue =
+            'state=$state&token=web.oauth.jwt';
+        addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+
+        final router = createRouter(
+          httpClient: client,
+          loginRepository: loginRepo,
+          isWebOverride: true,
+          browserUri: Uri.parse(
+            'http://localhost:8000/oauth/callback#state=$state&token=web.oauth.jwt',
+          ),
+        );
+        addTearDown(router.dispose);
+
+        await _pumpAppRouter(tester, router);
+
+        expect(find.text('Halaman tidak ditemukan'), findsNothing);
+        expect(client.token, 'web.oauth.jwt');
+        expect(_currentPath(router), '/beranda');
+        expect(find.byType(DashboardScreen), findsOneWidget);
+      },
+    );
   });
 }

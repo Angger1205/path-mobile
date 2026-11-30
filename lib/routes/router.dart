@@ -150,6 +150,8 @@ GoRouter createRouter({
   HttpClient? httpClient,
   LoginRepository? loginRepository,
   String? initialLocation,
+  @visibleForTesting Uri? browserUri,
+  @visibleForTesting bool? isWebOverride,
 }) {
   final client = httpClient ?? HttpClient();
   final loginRepo = loginRepository ?? LoginRepository(client);
@@ -169,12 +171,31 @@ GoRouter createRouter({
     profilRepo,
   );
 
+  final isWeb = isWebOverride ?? kIsWeb;
+  final currentBrowserUri = browserUri ?? Uri.base;
+  final isWebOAuthCallback =
+      initialLocation == null &&
+      isWeb &&
+      currentBrowserUri.path == '/oauth/callback' &&
+      !currentBrowserUri.fragment.startsWith('/');
+
   final resolvedInitialLocation =
       initialLocation ??
-      (kIsWeb && Uri.base.path == '/oauth/callback' ? '/oauth/callback' : null);
+      (isWebOAuthCallback
+          ? Uri(
+              path: '/oauth/callback',
+              query: currentBrowserUri.hasQuery
+                  ? currentBrowserUri.query
+                  : null,
+              fragment: currentBrowserUri.fragment.isNotEmpty
+                  ? currentBrowserUri.fragment
+                  : null,
+            ).toString()
+          : null);
 
   return GoRouter(
     initialLocation: resolvedInitialLocation,
+    overridePlatformDefaultLocation: isWebOAuthCallback,
     refreshListenable: _AuthRefreshNotifier(
       client,
       controllers.syncSession,
@@ -301,11 +322,11 @@ GoRouter createRouter({
         path: '/oauth/callback',
         builder: (context, state) {
           final uri =
-              (kIsWeb &&
+              (isWeb &&
                   state.uri.fragment.isEmpty &&
                   state.uri.queryParameters.isEmpty &&
-                  Uri.base.path == '/oauth/callback')
-              ? Uri.base
+                  currentBrowserUri.path == '/oauth/callback')
+              ? currentBrowserUri
               : state.uri;
           return OAuthCallbackScreen(
             callbackUri: uri,
