@@ -6,6 +6,7 @@ class ProfilModel {
   final String profilePicture;
   final String role;
   final bool admin;
+  final bool hasPassword;
 
   const ProfilModel({
     required this.id,
@@ -15,6 +16,7 @@ class ProfilModel {
     required this.profilePicture,
     this.role = '',
     this.admin = false,
+    this.hasPassword = true,
   });
 
   String get nama => username;
@@ -36,6 +38,7 @@ class ProfilModel {
       profilePicture: json['profile_picture']?.toString() ?? '',
       role: effectiveRole,
       admin: isAdmin,
+      hasPassword: json['has_password'] as bool? ?? true,
     );
   }
 
@@ -48,6 +51,7 @@ class ProfilModel {
     'profile_picture': profilePicture,
     if (role.isNotEmpty) 'role': role,
     'admin': admin,
+    if (!hasPassword) 'has_password': hasPassword,
   };
 
   ProfilModel copyWith({
@@ -58,6 +62,7 @@ class ProfilModel {
     String? profilePicture,
     String? role,
     bool? admin,
+    bool? hasPassword,
   }) {
     return ProfilModel(
       id: id ?? this.id,
@@ -67,6 +72,7 @@ class ProfilModel {
       profilePicture: profilePicture ?? this.profilePicture,
       role: role ?? this.role,
       admin: admin ?? this.admin,
+      hasPassword: hasPassword ?? this.hasPassword,
     );
   }
 }

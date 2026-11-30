@@ -40,7 +40,17 @@ void main() {
       });
       expect(fromNama.username, 'Siti');
       expect(fromNama.admin, isTrue);
+      expect(fromNama.hasPassword, isTrue);
       expect(fromNama.copyWith(email: 'siti@example.com').email, 'siti@example.com');
+
+      final oauthUser = ProfilModel.fromJson({
+        'id': 5,
+        'nama': 'OAuth User',
+        'email': 'oauth@example.com',
+        'has_password': false,
+      });
+      expect(oauthUser.hasPassword, isFalse);
+      expect(oauthUser.toJson()['has_password'], isFalse);
 
       expect(ProfilModel.fromJson({}).username, 'Pengguna PATH');
     });

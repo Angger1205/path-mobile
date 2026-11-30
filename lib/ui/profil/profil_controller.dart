@@ -12,6 +12,8 @@ class ProfilController extends ChangeNotifier {
 
   bool get isAdmin => _profil?.admin == true || _repo.isAdmin;
 
+  bool get hasPassword => _profil?.hasPassword ?? false;
+
   bool _disposed = false;
 
   ProfilModel? _profil;
@@ -45,6 +47,16 @@ class ProfilController extends ChangeNotifier {
     _safeNotify();
   }
 
+  ProfilModel _mergeUpdatedProfil(ProfilModel updated) {
+    return updated.copyWith(
+      role: updated.role.isNotEmpty ? updated.role : (_profil?.role ?? ''),
+      admin: updated.role.isNotEmpty
+          ? updated.admin
+          : (_profil?.admin ?? false),
+      hasPassword: _profil?.hasPassword ?? updated.hasPassword,
+    );
+  }
+
   Future<String?> updateProfil({String? email, String? phone}) async {
     if (_disposed) return null;
     _isLoading = true;
@@ -64,12 +76,7 @@ class ProfilController extends ChangeNotifier {
         return err;
       }
       if (updated != null) {
-        _profil = updated.copyWith(
-          role: updated.role.isNotEmpty ? updated.role : (_profil?.role ?? ''),
-          admin: updated.role.isNotEmpty
-              ? updated.admin
-              : (_profil?.admin ?? false),
-        );
+        _profil = _mergeUpdatedProfil(updated);
       }
     }
 
@@ -83,12 +90,7 @@ class ProfilController extends ChangeNotifier {
         return err;
       }
       if (updated != null) {
-        _profil = updated.copyWith(
-          role: updated.role.isNotEmpty ? updated.role : (_profil?.role ?? ''),
-          admin: updated.role.isNotEmpty
-              ? updated.admin
-              : (_profil?.admin ?? false),
-        );
+        _profil = _mergeUpdatedProfil(updated);
       }
     }
 
@@ -112,12 +114,7 @@ class ProfilController extends ChangeNotifier {
       return err;
     }
     if (updated != null) {
-      _profil = updated.copyWith(
-        role: updated.role.isNotEmpty ? updated.role : (_profil?.role ?? ''),
-        admin: updated.role.isNotEmpty
-            ? updated.admin
-            : (_profil?.admin ?? false),
-      );
+      _profil = _mergeUpdatedProfil(updated);
     }
     _safeNotify();
     return null;

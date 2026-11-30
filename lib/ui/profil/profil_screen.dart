@@ -222,38 +222,39 @@ class _ProfilScreenState extends State<ProfilScreen> {
                                       ),
                                       child: const Text('Edit profil'),
                                     ),
-                                    ElevatedButton(
-                                      onPressed: () => openPage(
-                                        context,
-                                        breadcrumb: const [
-                                          'Profil',
-                                          'Ganti Password',
-                                        ],
-                                        page: GantiPasswordScreen(
-                                          controller: ctrl,
-                                        ),
-                                      ),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: AppColors.card,
-                                        foregroundColor: AppColors.text,
-                                        elevation: AppTheme.cardElevation,
-                                        shadowColor: AppTheme.shadowColor,
-                                        side: AppTheme.thinBorderSide,
-                                        minimumSize: const Size(0, 36),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 18,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            AppTheme.cardRadius,
+                                    if (ctrl.hasPassword)
+                                      ElevatedButton(
+                                        onPressed: () => openPage(
+                                          context,
+                                          breadcrumb: const [
+                                            'Profil',
+                                            'Ganti Password',
+                                          ],
+                                          page: GantiPasswordScreen(
+                                            controller: ctrl,
                                           ),
                                         ),
-                                        textStyle: const TextStyle(
-                                          fontSize: 12,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: AppColors.card,
+                                          foregroundColor: AppColors.text,
+                                          elevation: AppTheme.cardElevation,
+                                          shadowColor: AppTheme.shadowColor,
+                                          side: AppTheme.thinBorderSide,
+                                          minimumSize: const Size(0, 36),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 18,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              AppTheme.cardRadius,
+                                            ),
+                                          ),
+                                          textStyle: const TextStyle(
+                                            fontSize: 12,
+                                          ),
                                         ),
+                                        child: const Text('Ganti password'),
                                       ),
-                                      child: const Text('Ganti password'),
-                                    ),
                                   ],
                                 ),
                               ],

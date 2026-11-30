@@ -748,5 +748,64 @@ void main() {
         await _tapVisible(tester, find.text('Bantuan'));
       }
     });
+
+    testWidgets('hides Ganti password button for OAuth users without password', (
+      tester,
+    ) async {
+      final oauthClient = HttpClient(
+        token: 'test.jwt.token',
+        client: MockClient((request) async {
+          if (request.url.path == '/pengguna' && request.method == 'GET') {
+            return http.Response(
+              jsonEncode({
+                'id': 9,
+                'nama': 'OAuth Student',
+                'email': 'oauth@example.com',
+                'phone': '',
+                'profile_picture': '',
+                'role': 'murid',
+                'admin': false,
+                'has_password': false,
+              }),
+              200,
+            );
+          }
+          if (request.url.path == '/pengguna/phone' &&
+              request.method == 'PATCH') {
+            return http.Response(
+              jsonEncode({
+                'message': 'OK',
+                'data': {
+                  'id': 9,
+                  'nama': 'OAuth Student',
+                  'email': 'oauth@example.com',
+                  'phone': '+628123456789',
+                  'profile_picture': '',
+                },
+              }),
+              200,
+            );
+          }
+          return http.Response(jsonEncode({'message': 'Not found'}), 404);
+        }),
+      );
+      final ctrl = ProfilController(ProfilRepository(oauthClient));
+      addTearDown(ctrl.dispose);
+
+      await _pumpApp(
+        tester,
+        size: const Size(800, 600),
+        child: Scaffold(body: ProfilScreen(controller: ctrl)),
+      );
+
+      expect(find.text('OAuth Student'), findsOneWidget);
+      expect(find.text('Edit profil'), findsOneWidget);
+      expect(find.text('Ganti password'), findsNothing);
+
+      // Updating phone preserves hasPassword == false (button remains hidden)
+      expect(await ctrl.updateProfil(phone: '+628123456789'), isNull);
+      await tester.pumpAndSettle();
+      expect(find.text('Ganti password'), findsNothing);
+    });
   });
 }
