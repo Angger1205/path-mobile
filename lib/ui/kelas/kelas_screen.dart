@@ -2,27 +2,196 @@ import 'package:flutter/material.dart';
 import 'package:path_mobile/ui/core/app_theme.dart';
 import 'package:path_mobile/ui/core/class_card.dart';
 import 'package:path_mobile/ui/core/page_frame.dart';
-import 'package:path_mobile/ui/core/post_card.dart';
+import 'package:path_mobile/ui/core/responsive.dart';
+import 'package:path_mobile/ui/kelas/class_detail_screen.dart';
 import 'package:path_mobile/ui/kelas/kelas_controller.dart';
+import 'package:path_mobile/ui/pengajar/pengajar_controller.dart';
+import 'package:path_mobile/ui/pengajar/pengajar_screen.dart';
 
-class KelasScreen extends StatelessWidget {
+export 'class_detail_screen.dart';
+export 'kelas_items.dart';
+export 'materi_detail_screen.dart';
+export 'tugas_detail_screen.dart';
+
+/// Role-aware Classes screen:
+/// - Universal `guru` defaults to the `Mengajar` tab with secondary `Diikuti` tab.
+/// - Universal `murid` shows enrolled classes directly, and adaptively reveals
+///   a `Mendampingi` tab when promoted as a class assistant (`k.guru == true`).
+class KelasScreen extends StatefulWidget {
   final KelasController controller;
+  final PengajarController? pengajarController;
+  final bool isGuruRole;
 
-  const KelasScreen({super.key, required this.controller});
+  const KelasScreen({
+    super.key,
+    required this.controller,
+    this.pengajarController,
+    this.isGuruRole = false,
+  });
+
+  @override
+  State<KelasScreen> createState() => _KelasScreenState();
+}
+
+class _KelasScreenState extends State<KelasScreen> {
+  int _selectedTab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final pengajarCtrl = widget.pengajarController;
+    if (pengajarCtrl != null) {
+      Future<void>.microtask(() {
+        if (mounted) {
+          pengajarCtrl.getListKelas();
+        }
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant KelasScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final roleChanged = oldWidget.isGuruRole != widget.isGuruRole;
+    final controllersChanged =
+        oldWidget.controller != widget.controller ||
+        oldWidget.pengajarController != widget.pengajarController;
+    if (roleChanged || controllersChanged) {
+      if (roleChanged) {
+        setState(() => _selectedTab = 0);
+      }
+      Future<void>.microtask(() {
+        if (!mounted) return;
+        widget.controller.getListKelas();
+        widget.pengajarController?.getListKelas();
+      });
+    }
+  }
+
+  Widget _buildModeChip({
+    required String label,
+    required int tabIndex,
+    required Key key,
+  }) {
+    final active = _selectedTab == tabIndex;
+    return ChoiceChip(
+      key: key,
+      label: Text(label),
+      selected: active,
+      onSelected: (_) {
+        if (_selectedTab == tabIndex) return;
+        setState(() => _selectedTab = tabIndex);
+        if (widget.isGuruRole) {
+          if (tabIndex == 0) {
+            widget.pengajarController?.getListKelas();
+          }
+        } else {
+          if (tabIndex == 1) {
+            widget.pengajarController?.getListKelas();
+          }
+        }
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return const PageFrame(
-      breadcrumb: ['Kelas'],
-      child: RegisteredClassesSection(
-        breadcrumbRoot: 'Kelas',
-        emptyMessage: 'Anda belum bergabung kelas manapun',
+    final pengajarCtrl = widget.pengajarController;
+    if (pengajarCtrl == null) {
+      return PageFrame(
+        breadcrumb: const ['Kelas'],
+        child: RegisteredClassesSection(
+          controller: widget.controller,
+          breadcrumbRoot: 'Kelas',
+          emptyMessage: 'Anda belum bergabung kelas manapun',
+        ),
+      );
+    }
+
+    return PageFrame(
+      breadcrumb: const ['Kelas'],
+      child: ListenableBuilder(
+        listenable: pengajarCtrl,
+        builder: (context, _) {
+          final hasAssistantClasses = pengajarCtrl.listKelas.any((k) => k.guru);
+          final showTeaching =
+              (widget.isGuruRole && _selectedTab == 0) ||
+              (!widget.isGuruRole && hasAssistantClasses && _selectedTab == 1);
+          final showSwitcher = widget.isGuruRole || hasAssistantClasses;
+
+          return Column(
+            children: [
+              if (showSwitcher)
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final h = responsiveHorizontalInset(
+                      constraints.maxWidth,
+                      maxWidth: 960,
+                    );
+                    return Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.fromLTRB(h, 12, h, 4),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: widget.isGuruRole
+                            ? [
+                                _buildModeChip(
+                                  key: const Key('kelas_tab_mengajar'),
+                                  label: 'Mengajar',
+                                  tabIndex: 0,
+                                ),
+                                _buildModeChip(
+                                  key: const Key('kelas_tab_diikuti'),
+                                  label: 'Diikuti',
+                                  tabIndex: 1,
+                                ),
+                              ]
+                            : [
+                                _buildModeChip(
+                                  key: const Key('kelas_tab_diikuti'),
+                                  label: 'Diikuti',
+                                  tabIndex: 0,
+                                ),
+                                _buildModeChip(
+                                  key: const Key('kelas_tab_mendampingi'),
+                                  label: 'Mendampingi',
+                                  tabIndex: 1,
+                                ),
+                              ],
+                      ),
+                    );
+                  },
+                ),
+              Expanded(
+                child: showTeaching
+                    ? TeachingClassesSection(
+                        controller: pengajarCtrl,
+                        breadcrumbRoot: 'Kelas',
+                        headerTitle: widget.isGuruRole
+                            ? 'Kelas Mengajar'
+                            : 'Kelas Didampingi',
+                        fetchOnInit: false,
+                        emptyMessage: widget.isGuruRole
+                            ? 'Anda belum ditugaskan mengampu kelas'
+                            : 'Belum ada kelas yang Anda dampingi',
+                      )
+                    : RegisteredClassesSection(
+                        controller: widget.controller,
+                        breadcrumbRoot: 'Kelas',
+                        emptyMessage: 'Anda belum bergabung kelas manapun',
+                      ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 class RegisteredClassesSection extends StatefulWidget {
+  final KelasController? controller;
   final String breadcrumbRoot;
   final String emptyMessage;
   final String? emptyHint;
@@ -31,6 +200,7 @@ class RegisteredClassesSection extends StatefulWidget {
 
   const RegisteredClassesSection({
     super.key,
+    this.controller,
     required this.breadcrumbRoot,
     required this.emptyMessage,
     this.emptyHint,
@@ -45,22 +215,50 @@ class RegisteredClassesSection extends StatefulWidget {
 
 class _RegisteredClassesSectionState extends State<RegisteredClassesSection> {
   bool _isJoining = false;
-  final List<ClassItem> _classes = [
-    const ClassItem(
-      title: 'Pemrograman Mobile',
-      grade: 'Kelas XI',
-      teacher: 'Joko Sutoyo',
-      coverIndex: 0,
-      code: 'MOB101',
-    ),
-  ];
+  final List<ClassItem> _fallbackClasses = [];
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.microtask(() {
+      if (mounted) {
+        widget.controller?.getListKelas();
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant RegisteredClassesSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      Future<void>.microtask(() {
+        if (mounted) {
+          widget.controller?.getListKelas();
+        }
+      });
+    }
+  }
+
+  List<ClassItem> get _classes {
+    final ctrl = widget.controller;
+    if (ctrl == null) return _fallbackClasses;
+    final enrolled = ctrl.listKelas.where((k) => !k.guru).toList();
+    return [
+      for (var i = 0; i < enrolled.length; i++)
+        enrolled[i].toClassItem(coverIndex: i),
+    ];
+  }
 
   void _openClass(ClassItem data) {
     final trail = [widget.breadcrumbRoot, data.title];
     openPage(
       context,
       breadcrumb: trail,
-      page: ClassDetailScreen(classData: data, breadcrumb: trail),
+      page: ClassDetailScreen(
+        classData: data,
+        breadcrumb: trail,
+        controller: widget.controller,
+      ),
     );
   }
 
@@ -70,815 +268,215 @@ class _RegisteredClassesSectionState extends State<RegisteredClassesSection> {
       title: 'Batalkan Pendaftaran',
       message: 'Apakah anda yakin ingin membatalkan pendaftaran',
     );
-    if (yes && mounted) {
-      setState(() => _classes.remove(data));
+    if (!yes || !mounted) return;
+
+    final ctrl = widget.controller;
+    if (ctrl != null) {
+      final err = await ctrl.leaveKelas(data.code);
+      if (!mounted) return;
+      if (err != null) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(err)));
+      } else {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('Berhasil keluar dari kelas')),
+          );
+      }
+    } else {
+      setState(() => _fallbackClasses.remove(data));
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Future<void> _handleJoinClass(String code) async {
+    final ctrl = widget.controller;
+    if (ctrl != null) {
+      final err = await ctrl.joinKelas(code);
+      if (!mounted) return;
+      if (err != null) {
+        await showInfoDialog(
+          context,
+          title: 'Terjadi error',
+          message: err,
+        );
+        return;
+      }
+      setState(() => _isJoining = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Berhasil bergabung ke dalam kelas')),
+        );
+    } else {
+      setState(() {
+        _fallbackClasses.add(
+          ClassItem(
+            title: 'Kelas $code',
+            grade: 'Kelas X',
+            teacher: 'Pengajar',
+            coverIndex: _fallbackClasses.length,
+            code: code,
+          ),
+        );
+        _isJoining = false;
+      });
+    }
+  }
+
+  Widget _buildBody(BuildContext context) {
+    final ctrl = widget.controller;
+
     if (_isJoining) {
-      return JoinClassForm(
-        onCancel: () => setState(() => _isJoining = false),
-        onJoined: (code) {
-          setState(() {
-            _classes.add(
-              ClassItem(
-                title: 'Kelas $code',
-                grade: 'Kelas X',
-                teacher: 'Pengajar',
-                coverIndex: _classes.length,
-                code: code,
-              ),
-            );
-            _isJoining = false;
-          });
-        },
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: JoinClassForm(
+            onCancel: () => setState(() => _isJoining = false),
+            onJoined: _handleJoinClass,
+          ),
+        ),
       );
     }
 
-    if (_classes.isEmpty) {
-      return EmptyClassView(
-        message: widget.emptyMessage,
-        hint: widget.emptyHint,
-        onJoinClass: () => setState(() => _isJoining = true),
-        onAddClass: widget.onAddClass,
+    if (ctrl != null && ctrl.isLoading && ctrl.listKelas.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final classes = _classes;
+
+    if (ctrl != null && ctrl.errorMessage != null && classes.isEmpty) {
+      return Column(
+        children: [
+          if (widget.listTopBar != null) widget.listTopBar!,
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      ctrl.errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.secondaryText),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: ctrl.getListKelas,
+                      style: AppTheme.softCompactButton,
+                      child: const Text('Coba Lagi'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (classes.isEmpty) {
+      return Column(
+        children: [
+          if (widget.listTopBar != null) widget.listTopBar!,
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: EmptyClassView(
+                  message: widget.emptyMessage,
+                  hint: widget.emptyHint,
+                  onJoinClass: () => setState(() => _isJoining = true),
+                  onAddClass: widget.onAddClass,
+                ),
+              ),
+            ),
+          ),
+        ],
       );
     }
 
     final textTheme = Theme.of(context).textTheme;
 
-    return Column(
-      children: [
-        widget.listTopBar ??
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: Row(
-                children: [
-                  Text(
-                    'Kelas Terdaftar',
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.text,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final h = responsiveHorizontalInset(
+          width,
+          maxWidth: 960,
+        );
+
+        return Column(
+          children: [
+            widget.listTopBar ??
+                SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(h, 12, h, 12),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        Text(
+                          'Kelas Terdaftar',
+                          style: textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.text,
+                          ),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: () => setState(() => _isJoining = true),
+                          icon: const Icon(Icons.add_box_outlined, size: 18),
+                          label: const Text('Gabung Kelas'),
+                          style: AppTheme.softCompactButton,
+                        ),
+                      ],
                     ),
                   ),
-                  const Spacer(),
-                  ElevatedButton.icon(
-                    onPressed: () => setState(() => _isJoining = true),
-                    icon: const Icon(Icons.add_box_outlined, size: 18),
-                    label: const Text('Gabung Kelas'),
-                    style: AppTheme.softCompactButton,
+                ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async => widget.controller?.getListKelas(),
+                child: ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: responsiveListPadding(
+                    width,
+                    maxWidth: 960,
+                    top: 0,
+                    bottom: 20,
                   ),
-                ],
+                  itemCount: classes.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) => ClassCard(
+                    data: classes[index],
+                    baseUrl: widget.controller?.baseUrl,
+                    onTap: () => _openClass(classes[index]),
+                    menuLabel: 'Batalkan Pendaftaran',
+                    onMenuSelected: () => _confirmLeave(classes[index]),
+                  ),
+                ),
               ),
             ),
-        Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              mainAxisExtent: 152,
-            ),
-            itemCount: _classes.length,
-            itemBuilder: (context, index) => ClassCard(
-              data: _classes[index],
-              onTap: () => _openClass(_classes[index]),
-              menuLabel: 'Batalkan Pendaftaran',
-              onMenuSelected: () => _confirmLeave(_classes[index]),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MateriData {
-  final String title;
-  final String author;
-  final DateTime postedAt;
-  final String description;
-  final List<LampiranItem> lampiran;
-
-  const _MateriData({
-    required this.title,
-    required this.author,
-    required this.postedAt,
-    required this.description,
-    this.lampiran = const [],
-  });
-}
-
-class _TugasData {
-  final String title;
-  final String author;
-  final DateTime postedAt;
-  final DateTime dueDate;
-  final int points = 100;
-  final String description;
-  String status = 'Ditugaskan';
-  final List<LampiranItem> lampiran;
-
-  _TugasData({
-    required this.title,
-    required this.author,
-    required this.postedAt,
-    required this.dueDate,
-    required this.description,
-    List<LampiranItem>? lampiran,
-  }) : lampiran = lampiran ?? [];
-}
-
-class ClassDetailScreen extends StatefulWidget {
-  final ClassItem classData;
-  final List<String> breadcrumb;
-
-  const ClassDetailScreen({
-    super.key,
-    required this.classData,
-    required this.breadcrumb,
-  });
-
-  @override
-  State<ClassDetailScreen> createState() => _ClassDetailScreenState();
-}
-
-class _ClassDetailScreenState extends State<ClassDetailScreen> {
-  late final List<_MateriData> _materiList = [
-    _MateriData(
-      title: 'Pengenalan Flutter & Widget',
-      author: widget.classData.teacher ?? 'Pengajar',
-      postedAt: DateTime.now(),
-      description:
-          'Materi dasar pembuatan antarmuka aplikasi menggunakan StatelessWidget dan StatefulWidget.',
-      lampiran: const [
-        LampiranItem(name: 'Modul_Flutter_Dasar.pdf', detail: 'PDF'),
-      ],
-    ),
-  ];
-
-  late final List<_TugasData> _tugasList = [
-    _TugasData(
-      title: 'Praktikum Layout UI',
-      author: widget.classData.teacher ?? 'Pengajar',
-      postedAt: DateTime.now(),
-      dueDate: DateTime.now().add(const Duration(days: 7)),
-      description: 'Buatlah tampilan halaman profil sesuai desain pada modul.',
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Column(
-        children: [
-          BackTitleRow(title: widget.classData.title),
-          const TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            indicatorSize: TabBarIndicatorSize.label,
-            indicatorColor: AppColors.text,
-            labelColor: AppColors.text,
-            unselectedLabelColor: AppColors.secondaryText,
-            labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-            unselectedLabelStyle: TextStyle(fontSize: 13),
-            dividerColor: Colors.transparent,
-            padding: EdgeInsets.only(left: 8),
-            tabs: [
-              Tab(text: 'Materi'),
-              Tab(text: 'Tugas'),
-            ],
-          ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                _buildMateriTab(),
-                _buildTugasTab(),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMateriTab() {
-    if (_materiList.isEmpty) {
-      return const Center(
-        child: Text(
-          'Belum ada materi',
-          style: TextStyle(color: AppColors.secondaryText),
-        ),
-      );
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      itemCount: _materiList.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final m = _materiList[index];
-        return PostCard(
-          icon: Icons.menu_book_outlined,
-          label: 'Materi Baru:',
-          title: m.title,
-          date: m.postedAt,
-          onTap: () => openPage(
-            context,
-            breadcrumb: [...widget.breadcrumb, m.title],
-            page: _MateriDetailScreen(materi: m),
-          ),
+          ],
         );
       },
     );
   }
 
-  Widget _buildTugasTab() {
-    if (_tugasList.isEmpty) {
-      return const Center(
-        child: Text(
-          'Belum ada tugas',
-          style: TextStyle(color: AppColors.secondaryText),
-        ),
-      );
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.controller;
+    if (ctrl == null) {
+      return _buildBody(context);
     }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      children: [
-        const Text(
-          'Assigned',
-          style: TextStyle(
-            fontSize: 12,
-            decoration: TextDecoration.underline,
-            color: AppColors.text,
-          ),
-        ),
-        const SizedBox(height: 12),
-        for (final tugas in _tugasList) ...[
-          PostCard(
-            icon: Icons.list_alt_outlined,
-            label: 'Tugas Baru:',
-            title: tugas.title,
-            date: tugas.postedAt,
-            onTap: () => openPage(
-              context,
-              breadcrumb: [...widget.breadcrumb, tugas.title],
-              page: _TugasDetailScreen(tugas: tugas),
-            ),
-          ),
-          const SizedBox(height: 10),
-        ],
-      ],
-    );
-  }
-}
-
-class _MateriDetailScreen extends StatefulWidget {
-  final _MateriData materi;
-
-  const _MateriDetailScreen({required this.materi});
-
-  @override
-  State<_MateriDetailScreen> createState() => _MateriDetailScreenState();
-}
-
-class _MateriDetailScreenState extends State<_MateriDetailScreen> {
-  static const _baseModes = ['Tabel', 'Diagram', 'Ilustrasi'];
-  static const _modes = ['Tabel', 'Diagram', 'Ilustrasi', 'Kombinasi'];
-
-  bool _showAi = false;
-  final _textController = TextEditingController();
-  final Set<String> _selectedModes = {};
-  String? _question;
-  String? _answer;
-
-  @override
-  void dispose() {
-    _textController.dispose();
-    super.dispose();
-  }
-
-  void _toggleMode(String label) {
-    setState(() {
-      if (label == 'Kombinasi') {
-        if (_selectedModes.contains('Kombinasi')) {
-          _selectedModes.clear();
-        } else {
-          _selectedModes.addAll(_modes);
-        }
-      } else {
-        if (_selectedModes.contains(label)) {
-          _selectedModes.remove(label);
-          _selectedModes.remove('Kombinasi');
-        } else {
-          _selectedModes.add(label);
-          if (_baseModes.every(_selectedModes.contains)) {
-            _selectedModes.add('Kombinasi');
-          }
-        }
-      }
-    });
-  }
-
-  void _sendAi() {
-    final q = _textController.text.trim();
-    if (q.isEmpty) return;
-    FocusScope.of(context).unfocus();
-    final active = _selectedModes.where((m) => m != 'Kombinasi').toList();
-    final modeText = active.isEmpty ? 'penjelasan ringkas' : active.join(', ');
-    setState(() {
-      _question = q;
-      _answer = 'Ringkasan AI ($modeText) untuk pertanyaan:\n"$q"';
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final materi = widget.materi;
-    final meta =
-        '${materi.author} • ${formatTanggal(materi.postedAt)} • ${formatJam(materi.postedAt)}';
-
-    return Column(
-      children: [
-        BackTitleRow(title: materi.title),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  meta,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.secondaryText,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  materi.description,
-                  style: const TextStyle(fontSize: 12, color: AppColors.text),
-                ),
-                const SizedBox(height: 16),
-                for (final item in materi.lampiran) ...[
-                  FileCard.fromItem(item),
-                  const SizedBox(height: 10),
-                ],
-                const SizedBox(height: 6),
-                if (_showAi)
-                  _buildAiSection()
-                else
-                  ElevatedButton(
-                    onPressed: () => setState(() => _showAi = true),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.color1,
-                      foregroundColor: Colors.white,
-                      elevation: 3,
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.fromLTRB(22, 12, 14, 12),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('Bantuan AI', style: TextStyle(fontSize: 12)),
-                        SizedBox(width: 8),
-                        Icon(Icons.chevron_right, size: 20),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAiSection() {
-    final canSend = _textController.text.trim().isNotEmpty;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Divider(
-          height: 1,
-          thickness: 1,
-          color: AppColors.secondaryText.withValues(alpha: 0.3),
-        ),
-        const SizedBox(height: 20),
-        const Text(
-          'Bantuan AI',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: AppColors.text,
-          ),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Apakah anda kebingungan?\nPilih bantuan yang diinginkan',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: AppColors.text,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final label in _modes)
-              ElevatedButton(
-                onPressed: () => _toggleMode(label),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _selectedModes.contains(label)
-                      ? AppColors.color1
-                      : AppColors.card,
-                  foregroundColor: _selectedModes.contains(label)
-                      ? Colors.white
-                      : AppColors.text,
-                  elevation: 3,
-                  shape: const StadiumBorder(),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  minimumSize: const Size(0, 34),
-                  textStyle: const TextStyle(fontSize: 11),
-                ),
-                child: Text(label),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'Atau tanyakan melalui chat',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: AppColors.text,
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (_question == null)
-          Material(
-            elevation: 3,
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(12),
-            child: TextField(
-              controller: _textController,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _sendAi(),
-              textInputAction: TextInputAction.send,
-              style: const TextStyle(fontSize: 12, color: AppColors.text),
-              decoration: InputDecoration(
-                hintText: 'Tanyakan sesuatu dari materi',
-                hintStyle: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.secondaryText,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 14,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: AppColors.secondaryText.withValues(alpha: 0.25),
-                  ),
-                ),
-                suffixIcon: IconButton(
-                  onPressed: canSend ? _sendAi : null,
-                  icon: Icon(
-                    Icons.send_outlined,
-                    color: canSend ? AppColors.color1 : AppColors.secondaryText,
-                  ),
-                ),
-              ),
-            ),
-          )
-        else ...[
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.color1,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              _question!,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppColors.secondaryText.withValues(alpha: 0.4),
-              ),
-            ),
-            child: Text(
-              _answer ?? '',
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.5,
-                color: AppColors.text,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _TugasDetailScreen extends StatefulWidget {
-  final _TugasData tugas;
-
-  const _TugasDetailScreen({required this.tugas});
-
-  @override
-  State<_TugasDetailScreen> createState() => _TugasDetailScreenState();
-}
-
-class _TugasDetailScreenState extends State<_TugasDetailScreen> {
-  bool _composing = false;
-  final List<LampiranItem> _drafts = [];
-
-  _TugasData get _tugas => widget.tugas;
-
-  Future<void> _addFile() async {
-    final name = await showAddLinkDialog(
-      context,
-      title: 'Tambahkan file',
-      label: 'Nama file',
-      buttonLabel: 'Tambah file',
-    );
-    if (name == null || !mounted) return;
-    final ext = name.contains('.')
-        ? name.split('.').last.toUpperCase()
-        : 'PDF';
-    setState(() => _drafts.add(LampiranItem(name: name, detail: ext)));
-  }
-
-  Future<void> _addLink() async {
-    final link = await showAddLinkDialog(context);
-    if (link == null || !mounted) return;
-    setState(() {
-      _drafts.add(LampiranItem(name: 'Link', detail: link, isLink: true));
-    });
-  }
-
-  void _submit() {
-    setState(() {
-      _tugas.lampiran.addAll(_drafts);
-      _tugas.status = 'Dikumpulkan';
-      _drafts.clear();
-      _composing = false;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final meta =
-        '${_tugas.author} • ${formatTanggal(_tugas.postedAt)} • ${formatJam(_tugas.postedAt)}';
-
-    return Column(
-      children: [
-        BackTitleRow(title: _tugas.title),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  meta,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.secondaryText,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Text(
-                      '${_tugas.points} poin',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.secondaryText,
-                      ),
-                    ),
-                    Container(
-                      width: 1,
-                      height: 10,
-                      margin: const EdgeInsets.symmetric(horizontal: 8),
-                      color: AppColors.secondaryText,
-                    ),
-                    Text(
-                      'Tenggat: ${formatTanggal(_tugas.dueDate)}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.secondaryText,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    const Text(
-                      'Nilai',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.text,
-                      ),
-                    ),
-                    const SizedBox(width: 28),
-                    Text(
-                      '.../${_tugas.points}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.text,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  _tugas.description,
-                  style: const TextStyle(fontSize: 12, color: AppColors.text),
-                ),
-                const SizedBox(height: 16),
-                PostCard(
-                  icon: Icons.list_alt_outlined,
-                  label: 'Tugas Baru:',
-                  title: _tugas.title,
-                  date: _tugas.postedAt,
-                ),
-                const SizedBox(height: 16),
-                _buildSubmissionCard(),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSubmissionCard() {
-    return Card(
-      elevation: 3,
-      margin: EdgeInsets.zero,
-      color: AppColors.card,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Tugas',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.text,
-                    ),
-                  ),
-                ),
-                if (!_composing)
-                  Text(
-                    _tugas.status,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.secondaryText,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            for (var i = 0; i < _tugas.lampiran.length; i++) ...[
-              Row(
-                children: [
-                  Expanded(child: FileCard.fromItem(_tugas.lampiran[i])),
-                  IconButton(
-                    tooltip: 'Hapus lampiran',
-                    onPressed: () => setState(() {
-                      _tugas.lampiran.removeAt(i);
-                      if (_tugas.lampiran.isEmpty) {
-                        _tugas.status = 'Ditugaskan';
-                      }
-                    }),
-                    icon: const Icon(Icons.close, color: AppColors.text),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-            ],
-            if (_composing) ...[
-              for (final draft in _drafts) ...[
-                Row(
-                  children: [
-                    Expanded(child: FileCard.fromItem(draft)),
-                    IconButton(
-                      tooltip: 'Hapus lampiran',
-                      onPressed: () => setState(() => _drafts.remove(draft)),
-                      icon: const Icon(Icons.close, color: AppColors.text),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-              ],
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _addFile,
-                      icon: const Icon(Icons.description_outlined, size: 18),
-                      label: const Text('File', style: TextStyle(fontSize: 12)),
-                      style: AppTheme.softCompactButton,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _addLink,
-                      icon: const Icon(Icons.link, size: 18),
-                      label: const Text('Link', style: TextStyle(fontSize: 12)),
-                      style: AppTheme.softCompactButton,
-                    ),
-                  ),
-                ],
-              ),
-              if (_drafts.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.color1,
-                      foregroundColor: Colors.white,
-                      elevation: 3,
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    child: const Text(
-                      'Serahkan',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ),
-                ),
-              ],
-            ] else ...[
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () => setState(() => _composing = true),
-                  icon: const Icon(Icons.add_box_outlined, size: 18),
-                  label: const Text('Tambah', style: TextStyle(fontSize: 12)),
-                  style: AppTheme.softCompactButton,
-                ),
-              ),
-              if (_tugas.status == 'Ditugaskan') ...[
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => setState(
-                      () => _tugas.status = 'Ditandai Sebagai Selesai',
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.color1,
-                      foregroundColor: Colors.white,
-                      elevation: 3,
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    child: const Text(
-                      'Tandai Sebagai Selesai',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ],
-        ),
-      ),
+    return ListenableBuilder(
+      listenable: ctrl,
+      builder: (context, _) => _buildBody(context),
     );
   }
 }
