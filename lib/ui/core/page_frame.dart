@@ -40,7 +40,7 @@ class PageFrame extends StatelessWidget {
                         const Text(
                           'PATH',
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: 19.5,
                             fontWeight: FontWeight.bold,
                             color: AppColors.text,
                           ),
@@ -55,7 +55,7 @@ class PageFrame extends StatelessWidget {
                             child: Text(
                               item,
                               style: const TextStyle(
-                                fontSize: 14.5,
+                                fontSize: 15.5,
                                 color: AppColors.text,
                               ),
                               maxLines: 1,
@@ -104,7 +104,7 @@ class BackTitleRow extends StatelessWidget {
             child: Text(
               title,
               style: const TextStyle(
-                fontSize: 20,
+                fontSize: 22,
                 fontWeight: FontWeight.w700,
                 color: AppColors.text,
               ),
@@ -166,7 +166,7 @@ Future<bool> showConfirmDialog(
       title: Text(
         title,
         style: const TextStyle(
-          fontSize: 18,
+          fontSize: 19.5,
           fontWeight: FontWeight.w600,
           color: AppColors.text,
         ),
@@ -175,7 +175,7 @@ Future<bool> showConfirmDialog(
         message,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: AppColors.secondaryText,
-          fontSize: 14,
+          fontSize: 15.5,
         ),
       ),
       actionsAlignment: MainAxisAlignment.center,
@@ -212,7 +212,7 @@ Future<void> showInfoDialog(
       title: Text(
         title,
         style: const TextStyle(
-          fontSize: 18,
+          fontSize: 19.5,
           fontWeight: FontWeight.w600,
           color: AppColors.text,
         ),
@@ -221,7 +221,7 @@ Future<void> showInfoDialog(
         message,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: AppColors.secondaryText,
-          fontSize: 14,
+          fontSize: 15.5,
         ),
       ),
       actions: [

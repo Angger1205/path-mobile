@@ -12,6 +12,7 @@ class ClassDetailHeader extends StatelessWidget {
   final ClassItem classData;
   final String? baseUrl;
   final bool showCodePill;
+  final VoidCallback? onCodePillTap;
   final VoidCallback? onEditClass;
   final VoidCallback? onChangeBanner;
   final VoidCallback? onChangePengampu;
@@ -22,6 +23,7 @@ class ClassDetailHeader extends StatelessWidget {
     required this.classData,
     this.baseUrl,
     this.showCodePill = false,
+    this.onCodePillTap,
     this.onEditClass,
     this.onChangeBanner,
     this.onChangePengampu,
@@ -103,7 +105,7 @@ class ClassDetailHeader extends StatelessWidget {
                                 if (showCodePill &&
                                     classData.code.trim().isNotEmpty)
                                   InkWell(
-                                    onTap: () => _copyCode(context),
+                                    onTap: onCodePillTap ?? () => _copyCode(context),
                                     borderRadius: BorderRadius.circular(20),
                                     child: _HeaderGlassBadge(
                                       icon: Icons.key_outlined,
@@ -144,7 +146,7 @@ class ClassDetailHeader extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 21,
+                          fontSize: 22,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                           height: 1.2,
@@ -185,7 +187,7 @@ class ClassDetailHeader extends StatelessWidget {
                                 child: Text(
                                   classData.teacher!,
                                   style: const TextStyle(
-                                    fontSize: 14,
+                                    fontSize: 15.5,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.text,
                                   ),
@@ -219,7 +221,7 @@ class ClassDetailHeader extends StatelessWidget {
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 15.5,
                         height: 1.45,
                         color: AppColors.secondaryText,
                       ),
@@ -269,7 +271,7 @@ class _HeaderGlassBadge extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
               ),
@@ -385,7 +387,7 @@ class MaterialDetailHeader extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: accentColor,
                         ),
@@ -408,7 +410,7 @@ class MaterialDetailHeader extends StatelessWidget {
                   child: Text(
                     secondaryBadge!,
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: AppColors.secondaryText,
                     ),
@@ -420,7 +422,7 @@ class MaterialDetailHeader extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              fontSize: 20,
+              fontSize: 22,
               fontWeight: FontWeight.w700,
               color: AppColors.text,
               height: 1.3,
@@ -446,7 +448,7 @@ class MaterialDetailHeader extends StatelessWidget {
                         child: Text(
                           item.label,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: 14.5,
                             fontWeight: item.color != null
                                 ? FontWeight.w600
                                 : FontWeight.w400,

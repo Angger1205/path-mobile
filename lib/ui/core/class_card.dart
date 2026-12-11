@@ -152,7 +152,7 @@ class ClassCard extends StatelessWidget {
                 child: Text(
                   data.title,
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: 19,
                     fontWeight: FontWeight.w700,
                     color: AppColors.text,
                     height: 1.25,
@@ -187,7 +187,7 @@ class ClassCard extends StatelessWidget {
                   child: Text(
                     data.grade,
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppColors.text,
                     ),
@@ -206,7 +206,7 @@ class ClassCard extends StatelessWidget {
                   child: Text(
                     'Kode: ${data.code}',
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppColors.color3,
                     ),
@@ -228,7 +228,7 @@ class ClassCard extends StatelessWidget {
                   child: Text(
                     data.teacher!,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 15.5,
                       fontWeight: FontWeight.w500,
                       color: AppColors.text,
                     ),
@@ -244,7 +244,7 @@ class ClassCard extends StatelessWidget {
             Text(
               data.description,
               style: const TextStyle(
-                fontSize: 13.5,
+                fontSize: 14.5,
                 height: 1.4,
                 color: AppColors.secondaryText,
               ),
@@ -674,7 +674,7 @@ class _EditKelasDialogState extends State<_EditKelasDialog> {
               const Text(
                 'Edit Kelas',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: 22,
                   fontWeight: FontWeight.w700,
                   color: AppColors.text,
                 ),
@@ -683,7 +683,7 @@ class _EditKelasDialogState extends State<_EditKelasDialog> {
               const Text(
                 'Nama Kelas',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w500,
                   color: AppColors.secondaryText,
                 ),
@@ -693,7 +693,7 @@ class _EditKelasDialogState extends State<_EditKelasDialog> {
                 onChanged: (_) => setState(() {}),
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
-                style: const TextStyle(fontSize: 16, color: AppColors.text),
+                style: const TextStyle(fontSize: 17.5, color: AppColors.text),
                 decoration: InputDecoration(
                   hintText: 'Masukkan nama kelas',
                   errorText: _canSave ? null : 'Nama kelas wajib diisi',
@@ -705,7 +705,7 @@ class _EditKelasDialogState extends State<_EditKelasDialog> {
               const Text(
                 'Deskripsi Kelas',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w500,
                   color: AppColors.secondaryText,
                 ),
@@ -717,7 +717,7 @@ class _EditKelasDialogState extends State<_EditKelasDialog> {
                 keyboardType: TextInputType.multiline,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
-                style: const TextStyle(fontSize: 14.5, color: AppColors.text),
+                style: const TextStyle(fontSize: 15.5, color: AppColors.text),
                 decoration: const InputDecoration(
                   hintText: 'Tambahkan deskripsi kelas (opsional)',
                   isDense: true,
@@ -736,7 +736,7 @@ class _EditKelasDialogState extends State<_EditKelasDialog> {
                     const Text(
                       'Banner Kelas',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w500,
                         color: AppColors.secondaryText,
                       ),
@@ -750,7 +750,7 @@ class _EditKelasDialogState extends State<_EditKelasDialog> {
                         });
                       },
                       icon: const Icon(Icons.shuffle_rounded, size: 15),
-                      label: const Text('Acak', style: TextStyle(fontSize: 12)),
+                      label: const Text('Acak', style: TextStyle(fontSize: 13.5)),
                       style: TextButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(horizontal: 6),
