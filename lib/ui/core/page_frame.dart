@@ -1,37 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_mobile/ui/core/app_theme.dart';
-import 'package:path_mobile/ui/core/user_avatar.dart';
 import 'package:path_mobile/utils/date_time_helper.dart';
-
-/// Supplies admin profile action to [PageFrame] headers when rendered inside
-/// the admin shell (which has no Profil bottom navigation tab).
-class AdminActionScope extends InheritedWidget {
-  final VoidCallback onOpenProfile;
-  final Future<void> Function()? onLogout;
-  final String? profilePicture;
-  final String? baseUrl;
-
-  const AdminActionScope({
-    super.key,
-    required this.onOpenProfile,
-    this.onLogout,
-    this.profilePicture,
-    this.baseUrl,
-    required super.child,
-  });
-
-  static AdminActionScope? maybeOf(BuildContext context) {
-    return context.dependOnInheritedWidgetOfExactType<AdminActionScope>();
-  }
-
-  @override
-  bool updateShouldNotify(AdminActionScope oldWidget) =>
-      onOpenProfile != oldWidget.onOpenProfile ||
-      onLogout != oldWidget.onLogout ||
-      profilePicture != oldWidget.profilePicture ||
-      baseUrl != oldWidget.baseUrl;
-}
 
 class PageFrame extends StatelessWidget {
   final List<String> breadcrumb;
@@ -47,40 +17,7 @@ class PageFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final adminScope = AdminActionScope.maybeOf(context);
-    final trailingActions =
-        actions ??
-        (adminScope != null
-            ? [
-                IconButton(
-                  onPressed: adminScope.onOpenProfile,
-                  tooltip: 'Profil',
-                  icon: (adminScope.profilePicture?.trim().isNotEmpty ?? false)
-                      ? UserAvatar(
-                          picturePath: adminScope.profilePicture,
-                          baseUrl: adminScope.baseUrl,
-                          radius: 13,
-                          backgroundColor: AppColors.color1,
-                          fallback: const Icon(
-                            Icons.person_outline,
-                            size: 16,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(
-                          Icons.person_outline,
-                          size: 22,
-                          color: AppColors.text,
-                        ),
-                  padding: EdgeInsets.zero,
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(
-                    minWidth: 38,
-                    minHeight: 38,
-                  ),
-                ),
-              ]
-            : const <Widget>[]);
+    final trailingActions = actions ?? const <Widget>[];
 
     return Material(
       color: AppColors.card,
@@ -103,7 +40,7 @@ class PageFrame extends StatelessWidget {
                         const Text(
                           'PATH',
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: 19.5,
                             fontWeight: FontWeight.bold,
                             color: AppColors.text,
                           ),
@@ -118,7 +55,7 @@ class PageFrame extends StatelessWidget {
                             child: Text(
                               item,
                               style: const TextStyle(
-                                fontSize: 14.5,
+                                fontSize: 15.5,
                                 color: AppColors.text,
                               ),
                               maxLines: 1,
@@ -167,7 +104,7 @@ class BackTitleRow extends StatelessWidget {
             child: Text(
               title,
               style: const TextStyle(
-                fontSize: 20,
+                fontSize: 22,
                 fontWeight: FontWeight.w700,
                 color: AppColors.text,
               ),
@@ -229,7 +166,7 @@ Future<bool> showConfirmDialog(
       title: Text(
         title,
         style: const TextStyle(
-          fontSize: 18,
+          fontSize: 19.5,
           fontWeight: FontWeight.w600,
           color: AppColors.text,
         ),
@@ -238,7 +175,7 @@ Future<bool> showConfirmDialog(
         message,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: AppColors.secondaryText,
-          fontSize: 14,
+          fontSize: 15.5,
         ),
       ),
       actionsAlignment: MainAxisAlignment.center,
@@ -275,7 +212,7 @@ Future<void> showInfoDialog(
       title: Text(
         title,
         style: const TextStyle(
-          fontSize: 18,
+          fontSize: 19.5,
           fontWeight: FontWeight.w600,
           color: AppColors.text,
         ),
@@ -284,7 +221,7 @@ Future<void> showInfoDialog(
         message,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: AppColors.secondaryText,
-          fontSize: 14,
+          fontSize: 15.5,
         ),
       ),
       actions: [

@@ -20,7 +20,9 @@ import 'package:path_mobile/ui/core/page_frame.dart';
 import 'package:path_mobile/ui/kelas/kelas_controller.dart';
 import 'package:path_mobile/ui/kelas/kelas_screen.dart';
 import 'package:path_mobile/ui/pengajar/pengajar_controller.dart';
+import 'package:path_mobile/ui/pengajar/pengajar_detail_screen.dart';
 import 'package:path_mobile/ui/pengajar/pengajar_screen.dart';
+import 'package:path_mobile/ui/pengajar/pengajar_widgets.dart';
 import 'package:path_mobile/ui/profil/profil_controller.dart';
 import 'package:path_mobile/ui/profil/profil_screen.dart';
 import 'package:path_mobile/utils/class_banner_helper.dart';
@@ -87,16 +89,16 @@ void main() {
   group('Poin 1 - Typography scale & readability', () {
     test('AppTheme defines readable typography hierarchy', () {
       final textTheme = AppTheme.lightTheme.textTheme;
-      expect(textTheme.headlineSmall!.fontSize, greaterThanOrEqualTo(22));
-      expect(textTheme.titleLarge!.fontSize, greaterThanOrEqualTo(20));
-      expect(textTheme.titleMedium!.fontSize, greaterThanOrEqualTo(17));
-      expect(textTheme.titleSmall!.fontSize, greaterThanOrEqualTo(15));
-      expect(textTheme.bodyLarge!.fontSize, greaterThanOrEqualTo(15));
-      expect(textTheme.bodyMedium!.fontSize, greaterThanOrEqualTo(14));
-      expect(textTheme.bodySmall!.fontSize, greaterThanOrEqualTo(13));
-      expect(textTheme.labelLarge!.fontSize, greaterThanOrEqualTo(14));
-      expect(textTheme.labelMedium!.fontSize, greaterThanOrEqualTo(12.5));
-      expect(textTheme.labelSmall!.fontSize, greaterThanOrEqualTo(12));
+      expect(textTheme.headlineSmall!.fontSize, greaterThanOrEqualTo(24));
+      expect(textTheme.titleLarge!.fontSize, greaterThanOrEqualTo(22));
+      expect(textTheme.titleMedium!.fontSize, greaterThanOrEqualTo(19));
+      expect(textTheme.titleSmall!.fontSize, greaterThanOrEqualTo(17));
+      expect(textTheme.bodyLarge!.fontSize, greaterThanOrEqualTo(16.5));
+      expect(textTheme.bodyMedium!.fontSize, greaterThanOrEqualTo(15.5));
+      expect(textTheme.bodySmall!.fontSize, greaterThanOrEqualTo(14.5));
+      expect(textTheme.labelLarge!.fontSize, greaterThanOrEqualTo(15.5));
+      expect(textTheme.labelMedium!.fontSize, greaterThanOrEqualTo(14));
+      expect(textTheme.labelSmall!.fontSize, greaterThanOrEqualTo(13.5));
     });
 
     testWidgets('core headers and cards render without overflow at 320px @ 1.6x',
@@ -232,6 +234,54 @@ void main() {
       expect(find.text('Materi'), findsAtLeastNWidgets(1));
       expect(find.text('Persamaan Kuadrat'), findsAtLeastNWidgets(1));
     });
+
+    testWidgets(
+      'PengajarDetailScreen uses Option A header (code pill in header, standalone Buat Materi, no ClassCodeCard)',
+      (tester) async {
+        final client = HttpClient(
+          token: _makeJwt(id: 1, role: 'guru'),
+          client: MockClient((request) async {
+            if (request.url.path == '/kelas/KLS10A/posts') {
+              return http.Response(jsonEncode([]), 200);
+            }
+            if (request.url.path == '/kelas/KLS10A/anggota') {
+              return http.Response(jsonEncode([]), 200);
+            }
+            return http.Response('{}', 404);
+          }),
+        );
+        final ctrl = PengajarController(PengajarRepository(client));
+        addTearDown(ctrl.dispose);
+
+        await _pumpWithScale(
+          tester,
+          PengajarDetailScreen(
+            classData: const ClassItem(
+              title: 'Pemrograman Mobile',
+              description: 'Kelas pengajar opsi A',
+              grade: 'Kelas XII',
+              teacher: 'Ibu Sari',
+              code: 'KLS10A',
+              isGuru: true,
+            ),
+            controller: ctrl,
+          ),
+          size: const Size(320, 480),
+          textScale: 1.6,
+        );
+
+        expect(find.byType(ClassDetailHeader), findsOneWidget);
+        expect(find.text('Kode: KLS10A'), findsOneWidget);
+        expect(find.byType(ClassCodeCard), findsNothing);
+        expect(find.widgetWithText(FilledButton, 'Buat Materi'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('Kode: KLS10A'));
+        await tester.pumpAndSettle();
+        expect(find.text('Salin Kode'), findsOneWidget);
+        expect(find.text('Salin Link Undangan'), findsOneWidget);
+      },
+    );
   });
 
   group('Poin 3 - Kick Murid feature & role authorization', () {

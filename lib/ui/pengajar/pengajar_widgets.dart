@@ -4,6 +4,97 @@ import 'package:path_mobile/ui/core/class_card.dart';
 import 'package:path_mobile/ui/core/post_card.dart';
 import 'package:path_mobile/ui/pengajar/pengajar_items.dart';
 
+Future<void> showClassCodeDialog(BuildContext context, ClassItem classData) {
+  return showDialog<void>(
+    context: context,
+    builder: (context) => Dialog(
+      backgroundColor: AppColors.background,
+      surfaceTintColor: Colors.transparent,
+      elevation: AppTheme.cardElevation,
+      shadowColor: AppTheme.shadowColor,
+      shape: AppTheme.cardShape(radius: AppTheme.dialogRadius),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 14, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Kode kelas',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close, color: AppColors.text),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    classData.code,
+                    style: const TextStyle(
+                      fontSize: 64,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 3,
+                      color: AppColors.color3,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                classData.title,
+                style: const TextStyle(
+                  fontSize: 15.5,
+                  color: AppColors.secondaryText,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => copyPengajarText(
+                      context,
+                      classData.code,
+                      'Kode kelas disalin',
+                    ),
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: const Text('Salin Kode'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => copyPengajarText(
+                      context,
+                      classData.inviteLink,
+                      'Link undangan kelas disalin',
+                    ),
+                    icon: const Icon(Icons.link_rounded, size: 18),
+                    label: const Text('Salin Link Undangan'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class ClassCodeCard extends StatelessWidget {
   final ClassItem classData;
   final Widget? trailingAction;
@@ -15,69 +106,7 @@ class ClassCodeCard extends StatelessWidget {
   });
 
   void _showBigCode(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => Dialog(
-        backgroundColor: AppColors.background,
-        surfaceTintColor: Colors.transparent,
-        elevation: AppTheme.cardElevation,
-        shadowColor: AppTheme.shadowColor,
-        shape: AppTheme.cardShape(radius: AppTheme.dialogRadius),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 10, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Kode kelas',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.text,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close, color: AppColors.text),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      classData.code,
-                      style: const TextStyle(
-                        fontSize: 64,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 3,
-                        color: AppColors.color3,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  classData.title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppColors.secondaryText,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    showClassCodeDialog(context, classData);
   }
 
   @override
@@ -120,7 +149,7 @@ class ClassCodeCard extends StatelessWidget {
                     const Text(
                       'Kode kelas',
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: AppColors.secondaryText,
                       ),
@@ -136,7 +165,7 @@ class ClassCodeCard extends StatelessWidget {
                             child: Text(
                               classData.code,
                               style: const TextStyle(
-                                fontSize: 22,
+                                fontSize: 24,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.5,
                                 color: AppColors.color3,
@@ -314,7 +343,7 @@ class _EditPostinganDialogState extends State<EditPostinganDialog> {
               Text(
                 widget.headerTitle,
                 style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: 22,
                   fontWeight: FontWeight.w700,
                   color: AppColors.text,
                 ),
@@ -322,14 +351,14 @@ class _EditPostinganDialogState extends State<EditPostinganDialog> {
               const SizedBox(height: 10),
               const Text(
                 'Edit Judul',
-                style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                style: TextStyle(fontSize: 14.5, color: AppColors.secondaryText),
               ),
               TextField(
                 controller: _titleCtrl,
                 onChanged: (_) => setState(() {}),
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
-                style: const TextStyle(fontSize: 17, color: AppColors.text),
+                style: const TextStyle(fontSize: 19, color: AppColors.text),
                 decoration: InputDecoration(
                   hintText: widget.titleHint,
                   errorText: _hasTitle ? null : 'Judul wajib diisi',
@@ -340,7 +369,7 @@ class _EditPostinganDialogState extends State<EditPostinganDialog> {
               const SizedBox(height: 14),
               const Text(
                 'Edit Deskripsi',
-                style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                style: TextStyle(fontSize: 14.5, color: AppColors.secondaryText),
               ),
               TextField(
                 controller: _descCtrl,
@@ -349,7 +378,7 @@ class _EditPostinganDialogState extends State<EditPostinganDialog> {
                 keyboardType: TextInputType.multiline,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
-                style: const TextStyle(fontSize: 14.5, color: AppColors.text),
+                style: const TextStyle(fontSize: 15.5, color: AppColors.text),
                 decoration: InputDecoration(
                   hintText: widget.descHint,
                   isDense: true,
