@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:path_mobile/ui/core/app_theme.dart';
+import 'package:path_mobile/ui/core/class_updates.dart';
 import 'package:path_mobile/ui/core/class_header.dart';
 import 'package:path_mobile/ui/core/page_frame.dart';
 import 'package:path_mobile/ui/core/post_card.dart';
@@ -10,11 +11,13 @@ import 'package:path_mobile/utils/lampiran_helper.dart';
 
 class TugasDetailScreen extends StatefulWidget {
   final String kodeKelas;
+  final bool diarsipkan;
   final TugasData tugas;
   final KelasController? controller;
 
   const TugasDetailScreen({
     super.key,
+    this.diarsipkan = false,
     required this.kodeKelas,
     required this.tugas,
     this.controller,
@@ -24,13 +27,50 @@ class TugasDetailScreen extends StatefulWidget {
   State<TugasDetailScreen> createState() => _TugasDetailScreenState();
 }
 
-class _TugasDetailScreenState extends State<TugasDetailScreen> {
+class _TugasDetailScreenState extends State<TugasDetailScreen> with ClassUpdates<TugasDetailScreen> {
+  @override
+  String get classCode => widget.controller == null || widget.diarsipkan
+      ? ''
+      : widget.kodeKelas;
+
+  @override
+  int? get watchedTask => _tugas.id;
+
+  @override
+  bool get refreshBlocked => _isUploading || _isBusy || _isLoadingPengumpulan;
+
+  @override
+  Future<void> refreshClass() async {
+    final current = _tugas;
+    if (current.id == null) return;
+    final (rows, error) = await widget.controller!.getListTugas(classCode);
+    if (!mounted || rows == null || error != null || ModalRoute.isCurrentOf(context) == false) return;
+    final row = rows.where((post) => post.id == current.id).firstOrNull;
+    if (row == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Postingan sudah tidak tersedia')),
+      );
+      if (!_composing && _drafts.isEmpty) Navigator.of(context).maybePop();
+      return;
+    }
+    setState(() {
+      _tugas = TugasData.fromModel(row, author: current.author)
+        ..score = current.score
+        ..status = current.status
+        ..draftLampiran.addAll(current.draftLampiran)
+        ..submissionLampiran.addAll(current.submissionLampiran);
+    });
+    if (!_composing && !_isBusy && !_isUploading && !_isLoadingPengumpulan) {
+      await _loadPengumpulan(silent: true);
+    }
+  }
+
   bool _composing = false;
   bool _isBusy = false;
   bool _isUploading = false;
   bool _isLoadingPengumpulan = false;
 
-  TugasData get _tugas => widget.tugas;
+  late TugasData _tugas = widget.tugas;
   List<LampiranItem> get _drafts => _tugas.draftLampiran;
 
   bool get _canSyncBackend =>
@@ -53,16 +93,17 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _loadPengumpulan() async {
+  Future<void> _loadPengumpulan({bool silent = false}) async {
     if (!_canSyncBackend) return;
 
-    setState(() => _isLoadingPengumpulan = true);
+    if (!silent) setState(() => _isLoadingPengumpulan = true);
     try {
       final (pengumpulan, err) = await widget.controller!.getPengumpulanTugas(
         widget.kodeKelas,
         _tugas.id!,
       );
       if (!mounted) return;
+      if (silent && (_composing || _isBusy || _isUploading || _isLoadingPengumpulan || err != null)) return;
       if (err != null) {
         _showMessage(err);
         return;
@@ -95,7 +136,7 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
         }
       });
     } finally {
-      if (mounted) {
+      if (!silent && mounted) {
         setState(() => _isLoadingPengumpulan = false);
       }
     }
@@ -217,8 +258,14 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
     }
   }
 
+  bool get _canWithdraw =>
+      _tugas.isSubmitted &&
+      _tugas.score == null &&
+      _tugas.status != 'Dinilai' &&
+      (_tugas.dueDate == null || DateTime.now().isBefore(_tugas.dueDate!));
+
   Future<void> _tarikPengumpulan() async {
-    if (_isBusy || _isUploading || _isLoadingPengumpulan || !_tugas.isSubmitted) {
+    if (_isBusy || _isUploading || _isLoadingPengumpulan || !_canWithdraw) {
       return;
     }
 
@@ -227,7 +274,7 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
       title: 'Tarik Pengumpulan',
       message: 'Apakah anda yakin ingin menarik pengumpulan tugas ini?',
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !mounted || !_canWithdraw) return;
 
     setState(() => _isBusy = true);
     try {
@@ -469,7 +516,13 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
                 ),
               ],
             ),
-            if (submissionsClosed) ...[
+            if (widget.diarsipkan) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Kelas diarsipkan. Pengumpulan hanya dapat dilihat.',
+                style: TextStyle(color: AppColors.secondaryText),
+              ),
+            ] else if (submissionsClosed) ...[
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
@@ -495,31 +548,34 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
                 FileCard.fromItem(item, baseUrl: widget.controller?.baseUrl),
                 const SizedBox(height: 10),
               ],
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: actionsDisabled ? null : _tarikPengumpulan,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.color1,
-                    side: const BorderSide(color: AppColors.color1),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+              if (!widget.diarsipkan)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: actionsDisabled || !_canWithdraw
+                        ? null
+                        : _tarikPengumpulan,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.color1,
+                      side: const BorderSide(color: AppColors.color1),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: _isBusy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text(
+                            'Tarik Pengumpulan',
+                            style: TextStyle(fontSize: 15.5),
+                          ),
                   ),
-                  child: _isBusy
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text(
-                          'Tarik Pengumpulan',
-                          style: TextStyle(fontSize: 15.5),
-                        ),
                 ),
-              ),
-            ] else if (_composing) ...[
+            ] else if (!widget.diarsipkan && _composing) ...[
               for (final draft in _drafts) ...[
                 Row(
                   children: [
@@ -583,7 +639,7 @@ class _TugasDetailScreenState extends State<TugasDetailScreen> {
                     ),
                   ),
                 ),
-            ] else ...[
+            ] else if (!widget.diarsipkan) ...[
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:path_mobile/ui/core/app_theme.dart';
+import 'package:path_mobile/ui/core/class_updates.dart';
 import 'package:path_mobile/ui/core/class_header.dart';
 import 'package:path_mobile/ui/core/page_frame.dart';
 import 'package:path_mobile/ui/core/post_card.dart';
@@ -15,16 +16,20 @@ class PengajarMateriDetailScreen extends StatefulWidget {
   final bool isGuru;
   final PengajarController? controller;
   final String jenjang;
+  final String kodeKelas;
+  final bool diarsipkan;
   final String? baseUrl;
   final Future<bool> Function()? onEdit;
   final Future<bool> Function()? onDelete;
 
   const PengajarMateriDetailScreen({
     super.key,
+    this.diarsipkan = false,
     required this.materi,
     this.isGuru = false,
     this.controller,
     this.jenjang = '',
+    this.kodeKelas = '',
     this.baseUrl,
     this.onEdit,
     this.onDelete,
@@ -36,7 +41,33 @@ class PengajarMateriDetailScreen extends StatefulWidget {
 }
 
 class _PengajarMateriDetailScreenState
-    extends State<PengajarMateriDetailScreen> {
+    extends State<PengajarMateriDetailScreen> with ClassUpdates<PengajarMateriDetailScreen> {
+  @override
+  String get classCode => widget.controller == null || widget.diarsipkan
+      ? ''
+      : widget.kodeKelas;
+
+  @override
+  Future<void> refreshClass() async {
+    final current = widget.materi;
+    if (current.id == null) return;
+    final (rows, error) = await widget.controller!.getListMateri(classCode);
+    if (!mounted || rows == null || error != null || ModalRoute.isCurrentOf(context) == false) return;
+    final row = rows.where((post) => post.id == current.id).firstOrNull;
+    if (row == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Postingan sudah tidak tersedia')),
+      );
+      Navigator.of(context).maybePop();
+      return;
+    }
+    setState(() {
+      current.title = row.judul;
+      current.description = row.deskripsi;
+      current.lampiran = row.lampiranItems;
+    });
+  }
+
   static const _baseModes = ['Tabel', 'Diagram', 'Ilustrasi'];
   static const _modes = ['Tabel', 'Diagram', 'Ilustrasi', 'Kombinasi'];
   static const _maxHistoryMessages = 20;
@@ -505,7 +536,7 @@ class _PengajarMateriDetailScreenState
               ),
               const SizedBox(height: 12),
             ],
-            if (!_showAi) ...[
+            if (!widget.diarsipkan && !_showAi) ...[
               const SizedBox(height: 6),
               ElevatedButton(
                 onPressed: () => setState(() => _showAi = true),
